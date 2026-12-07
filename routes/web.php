@@ -1,0 +1,83 @@
+<?php
+
+use App\Http\Controllers\AnggaranController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BuktiTransaksiController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\JenisBiayaController;
+use App\Http\Controllers\KelasController;
+use App\Http\Controllers\MonitoringRealisasiController;
+use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\PosAnggaranController;
+use App\Http\Controllers\SiswaController;
+use App\Http\Controllers\TagihanController;
+use App\Http\Controllers\TahunAjaranController;
+use App\Http\Controllers\TransaksiKeuanganController;
+use App\Http\Controllers\TunggakanController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    if (Auth::check()) {
+        return match (Auth::user()->role) {
+            'admin'     => redirect()->route('admin.dashboard'),
+            'bendahara' => redirect()->route('bendahara.dashboard'),
+            'orangtua'  => redirect()->route('orangtua.dashboard'),
+            default     => redirect()->route('login'),
+        };
+    }
+    return redirect()->route('login');
+});
+
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('guest')->name('login.proses');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+$ruteKeuanganSekolah = function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Master Data
+    Route::resource('tahun-ajaran', TahunAjaranController::class)->except(['show']);
+    Route::resource('kelas', KelasController::class)->except(['show']);
+    Route::resource('jenis-biaya', JenisBiayaController::class)->except(['show']);
+    Route::resource('siswa', SiswaController::class)->except(['show']);
+
+    // Tagihan
+    Route::get('/tagihan', [TagihanController::class, 'index'])->name('tagihan.index');
+    Route::get('/tagihan/generate', [TagihanController::class, 'createGenerate'])->name('tagihan.generate');
+    Route::post('/tagihan/generate', [TagihanController::class, 'storeGenerate'])->name('tagihan.generate.store');
+    Route::get('/tagihan/{tagihan}', [TagihanController::class, 'show'])->name('tagihan.show');
+    Route::get('/tagihan/{tagihan}/cetak', [TagihanController::class, 'cetakPdf'])->name('tagihan.cetak');
+    Route::delete('/tagihan/{tagihan}', [TagihanController::class, 'destroy'])->name('tagihan.destroy');
+
+    // Pembayaran
+    Route::get('/pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+    Route::get('/pembayaran/catat', [PembayaranController::class, 'create'])->name('pembayaran.create');
+    Route::post('/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
+    Route::patch('/pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [PembayaranController::class, 'kwitansiPdf'])->name('pembayaran.kwitansi');
+
+    // Tunggakan
+    Route::get('/tunggakan', [TunggakanController::class, 'index'])->name('tunggakan.index');
+
+    // Anggaran & Keuangan
+    Route::resource('pos-anggaran', PosAnggaranController::class)->except(['show']);
+    Route::resource('anggaran', AnggaranController::class)->except(['show']);
+    Route::resource('transaksi', TransaksiKeuanganController::class);
+
+    // Bukti Transaksi
+    Route::get('/bukti', [BuktiTransaksiController::class, 'index'])->name('bukti.index');
+    Route::post('/transaksi/{transaksi}/bukti', [BuktiTransaksiController::class, 'store'])->name('bukti.store');
+    Route::get('/bukti/{bukti}/download', [BuktiTransaksiController::class, 'download'])->name('bukti.download');
+    Route::delete('/bukti/{bukti}', [BuktiTransaksiController::class, 'destroy'])->name('bukti.destroy');
+
+    // Monitoring Realisasi
+    Route::get('/monitoring', [MonitoringRealisasiController::class, 'index'])->name('monitoring.index');
+};
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group($ruteKeuanganSekolah);
+Route::middleware(['auth', 'role:bendahara'])->prefix('bendahara')->name('bendahara.')->group($ruteKeuanganSekolah);
+
+Route::middleware(['auth', 'role:orangtua'])->prefix('orangtua')->name('orangtua.')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+});
