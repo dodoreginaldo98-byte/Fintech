@@ -60,15 +60,15 @@
 </a>
 
 <div class="sp-menu-section">Laporan</div>
-<a href="#" class="sp-nav-link {{ request()->routeIs('admin.laporan.arus-kas') ? 'active' : '' }}">
+<a href="{{ route($prefix . '.laporan.arus-kas') }}" class="sp-nav-link {{ request()->routeIs($prefix . '.laporan.arus-kas*') ? 'active' : '' }}">
     <i class="fa-solid fa-water"></i>
     <span>Arus Kas</span>
 </a>
-<a href="#" class="sp-nav-link {{ request()->routeIs('admin.laporan.periodik') ? 'active' : '' }}">
+<a href="{{ route($prefix . '.laporan.periodik') }}" class="sp-nav-link {{ request()->routeIs($prefix . '.laporan.periodik*') ? 'active' : '' }}">
     <i class="fa-solid fa-file-lines"></i>
     <span>Laporan Bulanan & Tahunan</span>
 </a>
-<a href="#" class="sp-nav-link {{ request()->routeIs('admin.insight.*') ? 'active' : '' }}">
+<a href="{{ route($prefix . '.insight.index') }}" class="sp-nav-link {{ request()->routeIs($prefix . '.insight.*') ? 'active' : '' }}">
     <i class="fa-solid fa-lightbulb"></i>
     <span>Insight Keuangan</span>
 </a>

@@ -4,8 +4,10 @@ use App\Http\Controllers\AnggaranController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuktiTransaksiController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InsightController;
 use App\Http\Controllers\JenisBiayaController;
 use App\Http\Controllers\KelasController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MonitoringRealisasiController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PosAnggaranController;
@@ -73,6 +75,17 @@ $ruteKeuanganSekolah = function () {
 
     // Monitoring Realisasi
     Route::get('/monitoring', [MonitoringRealisasiController::class, 'index'])->name('monitoring.index');
+
+    // Laporan & Insight
+    Route::get('/laporan/arus-kas', [LaporanController::class, 'arusKas'])->name('laporan.arus-kas');
+    Route::get('/laporan/arus-kas/pdf', [LaporanController::class, 'arusKasPdf'])->name('laporan.arus-kas.pdf');
+    Route::get('/laporan/arus-kas/excel', [LaporanController::class, 'arusKasExcel'])->name('laporan.arus-kas.excel');
+
+    Route::get('/laporan/periodik', [LaporanController::class, 'periodik'])->name('laporan.periodik');
+    Route::get('/laporan/periodik/pdf', [LaporanController::class, 'periodikPdf'])->name('laporan.periodik.pdf');
+    Route::get('/laporan/periodik/excel', [LaporanController::class, 'periodikExcel'])->name('laporan.periodik.excel');
+
+    Route::get('/insight', [InsightController::class, 'index'])->name('insight.index');
 };
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group($ruteKeuanganSekolah);
