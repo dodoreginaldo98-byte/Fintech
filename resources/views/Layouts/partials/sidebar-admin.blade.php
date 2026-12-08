@@ -74,11 +74,11 @@
 </a>
 
 <div class="sp-menu-section">Pengaturan Sistem</div>
-<a href="#" class="sp-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+<a href="{{ route('admin.users.index') }}" class="sp-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
     <i class="fa-solid fa-users-gear"></i>
     <span>Manajemen Pengguna</span>
 </a>
-<a href="#" class="sp-nav-link {{ request()->routeIs('admin.sekolah.*') ? 'active' : '' }}">
-    <i class="fa-solid fa-building-columns"></i>
+<a href="{{ route('admin.sekolah.edit') }}" class="sp-nav-link {{ request()->routeIs('admin.sekolah.*') ? 'active' : '' }}">
+    <i class="fa-solid fa-school"></i>
     <span>Profil Sekolah</span>
 </a>

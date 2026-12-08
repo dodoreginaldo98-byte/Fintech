@@ -9,13 +9,16 @@ use App\Http\Controllers\JenisBiayaController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MonitoringRealisasiController;
+use App\Http\Controllers\OrangtuaController;
 use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\PengaturanSekolahController;
 use App\Http\Controllers\PosAnggaranController;
 use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\TagihanController;
 use App\Http\Controllers\TahunAjaranController;
 use App\Http\Controllers\TransaksiKeuanganController;
 use App\Http\Controllers\TunggakanController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -88,9 +91,23 @@ $ruteKeuanganSekolah = function () {
     Route::get('/insight', [InsightController::class, 'index'])->name('insight.index');
 };
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group($ruteKeuanganSekolah);
+// Group Admin (Punya akses penuh termasuk Manajemen Pengguna & Profil Sekolah)
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () use ($ruteKeuanganSekolah) {
+    $ruteKeuanganSekolah();
+
+    Route::resource('users', UserController::class)->except(['show']);
+    Route::get('/pengaturan-sekolah', [PengaturanSekolahController::class, 'edit'])->name('sekolah.edit');
+    Route::put('/pengaturan-sekolah', [PengaturanSekolahController::class, 'update'])->name('sekolah.update');
+});
+
+// Group Bendahara
 Route::middleware(['auth', 'role:bendahara'])->prefix('bendahara')->name('bendahara.')->group($ruteKeuanganSekolah);
 
+// Group Portal Orang Tua
 Route::middleware(['auth', 'role:orangtua'])->prefix('orangtua')->name('orangtua.')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [OrangtuaController::class, 'dashboard'])->name('dashboard');
+    Route::get('/tagihan', [OrangtuaController::class, 'tagihan'])->name('tagihan.index');
+    Route::post('/tagihan/{tagihan}/bayar', [OrangtuaController::class, 'bayarTransfer'])->name('tagihan.bayar');
+    Route::get('/riwayat', [OrangtuaController::class, 'riwayat'])->name('riwayat.index');
+    Route::get('/pembayaran/{pembayaran}/kwitansi', [OrangtuaController::class, 'kwitansi'])->name('pembayaran.kwitansi');
 });
