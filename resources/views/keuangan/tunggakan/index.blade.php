@@ -38,21 +38,38 @@
                     <th>Rincian Tagihan Menunggak</th>
                     <th>Umur Tunggakan</th>
                     <th>Total Tunggakan</th>
-                    <th width="180" class="text-center">Aksi</th>
+                    <th width="210" class="text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($siswaMenunggak as $siswa)
                 @php
+                    $nomorWa = $siswa->orangTua->no_hp
+                        ?? $siswa->no_hp
+                        ?? $siswa->no_hp_ortu
+                        ?? $siswa->telepon_ortu
+                        ?? null;
+
                     $namaSekolah = $sekolah->nama_sekolah ?? 'Sekolah SPPedia';
+                    $portalUrl   = url('/login');
                     $rincianTeks = $siswa->tagihan->map(fn($t) => "- {$t->jenisBiaya->nama} ({$t->periode}): " . format_rupiah($t->jumlah - ($t->total_terbayar ?? 0)))->implode("\n");
-                    $pesanWa = "Yth. Bapak/Ibu Orang Tua/Wali dari *{$siswa->nama}* (Kelas {$siswa->kelas->nama_kelas}),\n\nKami dari bagian keuangan *{$namaSekolah}* menginformasikan bahwa terdapat tagihan sekolah yang telah melewati jatuh tempo:\n{$rincianTeks}\n\n*Total Tunggakan: " . format_rupiah($siswa->total_tunggakan) . "*\n\nMohon kesediaannya untuk segera melakukan penyelesaian pembayaran. Terima kasih.";
+
+                    $pesanWa = "Assalamu'alaikum Wr. Wb.\n"
+                             . "Yth. Bapak/Ibu Orang Tua/Wali dari *{$siswa->nama}* (NIS: {$siswa->nis} | Kelas {$siswa->kelas->nama_kelas}),\n\n"
+                             . "Kami dari bagian keuangan *{$namaSekolah}* mengingatkan bahwa terdapat tagihan sekolah yang telah melewati jatuh tempo:\n"
+                             . "{$rincianTeks}\n\n"
+                             . "*Total Tunggakan: " . format_rupiah($siswa->total_tunggakan) . "*\n\n"
+                             . "Untuk melihat rincian tagihan, mengunggah bukti transfer pembayaran, serta mengunduh kwitansi resmi, silakan masuk ke *Portal Orang Tua {$namaSekolah}* melalui tautan berikut:\n"
+                             . "👉 {$portalUrl}\n\n"
+                             . "Terima kasih atas perhatian dan kerja sama Bapak/Ibu.";
                 @endphp
                 <tr>
                     <td class="fw-semibold">{{ $siswa->nis }}</td>
                     <td>
                         <div class="fw-bold">{{ $siswa->nama }}</div>
-                        <small class="text-muted">HP: {{ $siswa->orangTua->no_hp ?? $siswa->no_hp ?? '-' }}</small>
+                        <small class="{{ $nomorWa ? 'text-success fw-semibold' : 'text-muted' }}">
+                            <i class="fa-brands fa-whatsapp me-1"></i>HP: {{ $nomorWa ?? '-' }}
+                        </small>
                     </td>
                     <td><span class="badge bg-info text-dark">{{ $siswa->kelas->nama_kelas ?? '-' }}</span></td>
                     <td>
@@ -67,12 +84,29 @@
                     </td>
                     <td class="fw-bold text-danger">{{ format_rupiah($siswa->total_tunggakan) }}</td>
                     <td class="text-center">
-                        <button type="button"
-                            class="btn btn-success btn-sm btn-pengingat"
-                            data-siswa="{{ $siswa->nama }}"
-                            data-pesan="{{ $pesanWa }}">
-                            <i class="fa-brands fa-whatsapp me-1"></i> Kirim Pengingat
-                        </button>
+                        <div class="d-flex justify-content-center gap-1">
+                            @if($nomorWa)
+                                <form action="{{ route($prefix . '.tunggakan.kirim-wa', $siswa->id) }}" method="POST" target="_blank" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success btn-sm" title="Kirim Pengingat langsung ke WA Orang Tua">
+                                        <i class="fa-brands fa-whatsapp me-1"></i> Kirim WA
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" class="btn btn-secondary btn-sm" disabled title="Nomor WA orang tua belum diisi di Data Siswa">
+                                    <i class="fa-brands fa-whatsapp me-1"></i> No. HP Kosong
+                                </button>
+                            @endif
+
+                            <button type="button"
+                                class="btn btn-outline-success btn-sm btn-pengingat"
+                                title="Lihat & Salin Draf Pesan"
+                                data-siswa="{{ $siswa->nama }}"
+                                data-hp="{{ $nomorWa ?? 'Belum diisi' }}"
+                                data-pesan="{{ $pesanWa }}">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
                 @empty
@@ -89,17 +123,19 @@
     </div>
 </div>
 
-<!-- Modal Pengingat WhatsApp -->
+<!-- Modal Pratinjau & Salin Pesan WhatsApp -->
 <div class="modal fade" id="modalPengingatWa" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="fa-brands fa-whatsapp me-2"></i>Pesan Pengingat Tunggakan</h5>
+                <h5 class="modal-title"><i class="fa-brands fa-whatsapp me-2"></i>Pratinjau Pesan Pengingat</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-2">Simulasi pengiriman pengingat untuk <strong id="waNamaSiswa"></strong>. Salin pesan di bawah ini untuk dikirimkan melalui WhatsApp:</p>
-                <textarea id="waTeksPesan" class="form-control bg-light" rows="8" readonly></textarea>
+                <p class="small text-muted mb-2">
+                    Tujuan: <strong id="waNamaSiswa"></strong> (<span id="waNomorHp"></span>)
+                </p>
+                <textarea id="waTeksPesan" class="form-control bg-light" rows="10" readonly></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
@@ -115,15 +151,17 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const modalWa = new bootstrap.Modal(document.getElementById('modalPengingatWa'));
-        const waNama = document.getElementById('waNamaSiswa');
-        const waTeks = document.getElementById('waTeksPesan');
+        const modalWa  = new bootstrap.Modal(document.getElementById('modalPengingatWa'));
+        const waNama   = document.getElementById('waNamaSiswa');
+        const waNomor  = document.getElementById('waNomorHp');
+        const waTeks   = document.getElementById('waTeksPesan');
         const btnSalin = document.getElementById('btnSalinWa');
 
         document.querySelectorAll('.btn-pengingat').forEach(btn => {
             btn.addEventListener('click', function () {
-                waNama.textContent = this.dataset.siswa;
-                waTeks.value = this.dataset.pesan;
+                waNama.textContent  = this.dataset.siswa;
+                waNomor.textContent = this.dataset.hp;
+                waTeks.value        = this.dataset.pesan;
                 modalWa.show();
             });
         });
@@ -134,7 +172,7 @@
                 Swal.fire({
                     icon: 'success',
                     title: 'Pesan Disalin!',
-                    text: 'Teks pengingat WhatsApp siap ditempel dan dikirim ke orang tua.',
+                    text: 'Teks pengingat WhatsApp beserta tautan Portal Orang Tua siap dikirim.',
                     timer: 1800,
                     showConfirmButton: false
                 });

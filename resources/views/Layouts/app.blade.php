@@ -63,6 +63,7 @@
             align-items: center;
             gap: 0.75rem;
             border-bottom: 1px solid var(--sp-border);
+            flex-shrink: 0;
         }
 
         .sp-profile-card {
@@ -74,6 +75,7 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            flex-shrink: 0;
         }
 
         .sp-avatar {
@@ -93,6 +95,7 @@
             flex: 1;
             min-height: 0;
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 0.5rem 0.85rem 2rem;
         }
 
@@ -205,11 +208,11 @@
         }
 
         .table-sp thead th {
-    background-color: #e0f2f4;
-    color: var(--sp-ink); /* Diubah dari var(--sp-deep) agar teks gelap dan jelas terbaca */
-    font-weight: 700;
-    border-bottom: 2px solid #cbe7ea;
-}
+            background-color: #e0f2f4;
+            color: var(--sp-ink);
+            font-weight: 700;
+            border-bottom: 2px solid #cbe7ea;
+        }
 
         /* Responsive Mobile */
         @media (max-width: 991.98px) {
@@ -240,8 +243,9 @@
 
     <div class="sp-overlay" id="sidebarOverlay"></div>
 
-  <!-- Sidebar Sesuai Role -->
+    <!-- Sidebar Sesuai Role -->
     <aside class="sp-sidebar" id="sidebar">
+        <!-- Brand Logo Atas (Tetap / Tidak ikut ter-scroll) -->
         <div class="sp-brand">
             <img src="{{ asset('images/logo-sppedia.png') }}" alt="Logo SPPedia" style="width: 38px; height: 38px; object-fit: cover; border-radius: 9px;">
             <div>
@@ -250,6 +254,7 @@
             </div>
         </div>
 
+        <!-- Kartu Profil & Badge Role (Tetap / Tidak ikut ter-scroll) -->
         <div class="sp-profile-card">
             <div class="sp-avatar">
                 {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -264,7 +269,8 @@
             </div>
         </div>
 
-        <div class="sp-menu-scroll">
+        <!-- Daftar Menu Sidebar (Bisa di-scroll dan posisinya diingat) -->
+        <div class="sp-menu-scroll" id="sidebarMenu">
             @if(auth()->user()->role === 'admin')
                 @include('layouts.partials.sidebar-admin')
             @elseif(auth()->user()->role === 'bendahara')
@@ -338,50 +344,56 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const btnToggle = document.getElementById('btnToggleSidebar');
+            // 1. Toggle Sidebar (Desktop & Mobile)
             const sidebar = document.getElementById('sidebar');
             const mainWrapper = document.getElementById('mainWrapper');
+            const btnToggle = document.getElementById('btnToggleSidebar');
             const overlay = document.getElementById('sidebarOverlay');
 
-            btnToggle.addEventListener('click', function () {
-                if (window.innerWidth < 992) {
-                    sidebar.classList.toggle('mobile-open');
-                    overlay.classList.toggle('show');
-                } else {
-                    sidebar.classList.toggle('collapsed');
-                    mainWrapper.classList.toggle('expanded');
-                }
-            });
+            if (btnToggle && sidebar) {
+                btnToggle.addEventListener('click', function () {
+                    if (window.innerWidth < 992) {
+                        sidebar.classList.toggle('mobile-open');
+                        if (overlay) overlay.classList.toggle('show');
+                    } else {
+                        sidebar.classList.toggle('collapsed');
+                        if (mainWrapper) mainWrapper.classList.toggle('expanded');
+                    }
+                });
+            }
 
-            overlay.addEventListener('click', function () {
-                sidebar.classList.remove('mobile-open');
-                overlay.classList.remove('show');
-            });
-        });
-// Konfirmasi hapus global menggunakan SweetAlert2
-document.querySelectorAll('.form-hapus').forEach(form => {
-    form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const namaItem = this.dataset.nama || 'data ini';
-        Swal.fire({
-            title: 'Yakin ingin menghapus?',
-            text: `Data ${namaItem} akan dihapus dari sistem.`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#dc3545',
-            cancelButtonColor: '#6c757d',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                this.submit();
+            if (overlay) {
+                overlay.addEventListener('click', function () {
+                    sidebar.classList.remove('mobile-open');
+                    overlay.classList.remove('show');
+                });
+            }
+
+            // 2. Ingat & Kembalikan Posisi Scroll Sidebar
+            const sidebarMenu = document.getElementById('sidebarMenu');
+            if (sidebarMenu) {
+                const savedScroll = sessionStorage.getItem('sppedia_sidebar_scroll');
+                if (savedScroll !== null) {
+                    sidebarMenu.scrollTop = parseInt(savedScroll, 10);
+                } else {
+                    const activeLink = sidebarMenu.querySelector('.sp-nav-link.active');
+                    if (activeLink) {
+                        activeLink.scrollIntoView({ block: 'center', behavior: 'instant' });
+                    }
+                }
+
+                sidebarMenu.addEventListener('scroll', function () {
+                    sessionStorage.setItem('sppedia_sidebar_scroll', sidebarMenu.scrollTop);
+                });
+
+                sidebarMenu.querySelectorAll('a.sp-nav-link').forEach(function (link) {
+                    link.addEventListener('click', function () {
+                        sessionStorage.setItem('sppedia_sidebar_scroll', sidebarMenu.scrollTop);
+                    });
+                });
             }
         });
-    });
-});
-
     </script>
     @stack('scripts')
-    
 </body>
 </html>

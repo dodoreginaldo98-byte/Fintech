@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kelas;
 use App\Models\PengaturanSekolah;
 use App\Models\Siswa;
+use App\Services\WhatsAppService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -57,5 +58,51 @@ class TunggakanController extends Controller
         $sekolah     = PengaturanSekolah::first();
 
         return view('keuangan.tunggakan.index', compact('siswaMenunggak', 'daftarKelas', 'sekolah', 'cari', 'kelasId'));
+    }
+
+    public function kirimPengingatWa(Siswa $siswa, WhatsAppService $waService)
+    {
+        $siswa->load('kelas');
+
+        // Ambil nomor WA dari kolom yang tersedia pada data siswa
+        $nomorHp = $siswa->no_hp_ortu
+            ?? $siswa->no_hp_wali
+            ?? $siswa->telepon_ortu
+            ?? $siswa->no_hp
+            ?? null;
+
+        if (empty($nomorHp)) {
+            return back()->with('error', "Nomor WhatsApp orang tua untuk siswa {$siswa->nama} belum diisi. Silakan lengkapi di menu Data Siswa.");
+        }
+
+        // Ambil tagihan menunggak beserta total yang sudah dibayar (jika dicicil)
+        $tagihanMenunggak = $siswa->tagihan()
+            ->menunggak()
+            ->with('jenisBiaya')
+            ->withSum(['pembayaran as total_terbayar' => function ($sub) {
+                $sub->where('status', 'berhasil');
+            }], 'jumlah_bayar')
+            ->orderBy('jatuh_tempo')
+            ->get();
+
+        if ($tagihanMenunggak->isEmpty()) {
+            return back()->with('error', 'Siswa ini tidak memiliki tagihan yang menunggak.');
+        }
+
+        $totalTunggakan = 0;
+        foreach ($tagihanMenunggak as $t) {
+            $sisa = max(0, $t->jumlah - ($t->total_terbayar ?? 0));
+            $t->jumlah = $sisa;
+            $totalTunggakan += $sisa;
+        }
+
+        $pesan = $waService->buatPesanPengingat($siswa, $tagihanMenunggak->all(), $totalTunggakan);
+        $hasil = $waService->kirimPengingat($nomorHp, $pesan);
+
+        if ($hasil['mode'] === 'link') {
+            return redirect()->away($hasil['redirect']);
+        }
+
+        return back()->with('sukses', $hasil['pesan']);
     }
 }

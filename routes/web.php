@@ -62,8 +62,9 @@ $ruteKeuanganSekolah = function () {
     Route::patch('/pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
     Route::get('/pembayaran/{pembayaran}/kwitansi', [PembayaranController::class, 'kwitansiPdf'])->name('pembayaran.kwitansi');
 
-    // Tunggakan
+    // Tunggakan & Pengingat WhatsApp
     Route::get('/tunggakan', [TunggakanController::class, 'index'])->name('tunggakan.index');
+    Route::post('/tunggakan/{siswa}/kirim-wa', [TunggakanController::class, 'kirimPengingatWa'])->name('tunggakan.kirim-wa');
 
     // Anggaran & Keuangan
     Route::resource('pos-anggaran', PosAnggaranController::class)->except(['show']);
